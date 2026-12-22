@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Credit card tracker</title>
+<meta name="description" content="Track credit card spending, bills and due dates. Works offline.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#12383f">
+<meta name="apple-mobile-web-app-title" content="Cards">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--sun:light-dark(#12383f,#0f2a30);--on:#fff;--bg:light-dark(#fff,#14181a);--ink:light-dark(#182326,#edf1f1);--soft:light-dark(#566468,#a0adb0);--line:light-dark(#dde3e4,#2e3639);--field:light-dark(#f3f5f5,#1f2528);--blue:light-dark(#0f6a75,#6cc5cf);--onblue:light-dark(#fff,#0c2226);--late:light-dark(#b3261e,#ff9a8f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "IBM Plex Sans",system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border:0;background:none;border-radius:8px}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.w{width:100%;max-width:720px;margin:0 auto;padding-inline:16px}
+.pri{background:var(--blue);color:var(--onblue);font-weight:600;padding:0 18px}
+.sec{background:var(--field);font-weight:500;padding:0 16px}
+input:not([type=checkbox]),select,textarea{width:100%;min-height:48px;border:1px solid var(--line);border-radius:8px;background:var(--field);padding:10px 12px;font-size:16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+header{background:var(--sun);color:var(--on);padding:14px 0 12px;flex:none}
+header :focus-visible{outline-color:var(--on)}
+.top{display:flex;align-items:center;gap:14px}
+h1{font-size:24px;letter-spacing:-.01em;line-height:1.15;margin:0;font-weight:600}
+#left{margin:4px 0 0;font-size:15px;color:#c3d6d9}
+.top{position:relative;padding-right:52px}#gear{position:absolute;right:-8px;top:-6px;width:44px;display:grid;place-items:center;padding:0}
+main{flex:1;overflow-y:auto;overscroll-behavior:contain}
+h2{font-size:16px;margin:20px 0 2px;font-weight:600;display:flex;gap:8px}h2 span{color:var(--soft);font-weight:500}h2.late{color:var(--late)}
+.row{display:flex;align-items:center;gap:4px;border-bottom:1px solid var(--line);padding:5px 0}
+.open{flex:1;text-align:start;padding:6px 4px;overflow-wrap:anywhere}
+.open b{font-weight:500;display:block}.imp b{font-weight:600}.done b{text-decoration:line-through;color:var(--soft)}
+.open small{font-size:14px;color:var(--soft);display:block}.late small{color:var(--late)}
+.bell{flex:none;width:44px;display:grid;place-items:center;color:var(--blue)}
+.empty{text-align:center;padding:9vh 12px;color:var(--soft)}.empty strong{display:block;color:var(--ink);font-size:21px;margin-bottom:4px}
+.empty svg{display:block;margin:0 auto 16px}
+.card{border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:14px;display:grid;gap:10px}
+.card p{margin:0}.card .hd{display:flex;align-items:center;gap:8px}.card .hd b{flex:1;font-size:19px;font-weight:600;overflow-wrap:anywhere}.card .hd button{padding:0 12px;font-weight:500;color:var(--blue)}
+.fig{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.fig span{display:block;font-size:14px;color:var(--soft)}.fig strong{font-size:22px;font-weight:600;overflow-wrap:anywhere}.fig small{display:block;font-size:14px;color:var(--soft)}.fig .late,.amt.late{color:var(--late)}
+.bar{height:8px;border-radius:9px;background:var(--field);overflow:hidden}.bar i{display:block;height:100%;background:var(--blue)}.bar i.hi{background:var(--late)}
+.card .act button{flex:1;padding:0 8px}.amt{flex:none;font-weight:600}.hint{color:var(--soft);font-size:15px}
+#newcard{margin-top:14px;width:100%}
+#end{height:24px}
+#toast{position:fixed;left:16px;right:16px;bottom:88px;max-width:440px;margin:auto;background:var(--ink);color:var(--bg);border-radius:8px;padding:6px 8px 6px 16px;display:flex;align-items:center;gap:8px;z-index:3;min-height:52px}
+#toast span{flex:1;overflow-wrap:anywhere}#toast button{font-weight:600;padding:0 12px;text-decoration:underline}
+dialog{border:0;padding:0;background:var(--bg);color:var(--ink);width:100%;max-width:560px;margin:auto auto 0;border-radius:14px 14px 0 0;max-height:92%;overflow:auto}
+dialog::backdrop{background:#0009}
+@media(min-width:620px){dialog{margin:auto;border-radius:14px}}
+dialog form,.pad{padding:20px 16px max(20px,env(safe-area-inset-bottom));display:grid;gap:14px}
+dialog h2{margin:0;font-size:21px}
+label{display:grid;gap:5px;font-size:15px;font-weight:500}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.act{display:flex;gap:8px}.act .pri{flex:1}.act button{min-height:50px}#f-del{color:var(--late)}
+a.big,.pad .big{display:flex;align-items:center;justify-content:center;min-height:52px;border-radius:8px;text-align:center;text-decoration:none;font-weight:600;padding:0 14px}
+.pad p{margin:0}
+
+.warn{background:var(--field);border:1px solid var(--line);border-radius:8px;padding:10px 10px 10px 14px;margin-top:14px;display:flex;align-items:center;gap:10px}
+.warn span{flex:1;font-weight:500;overflow-wrap:anywhere}.warn.late{border-color:var(--late);color:var(--late)}.warn button{flex:none}
+.fig .wide{grid-column:1/-1;border-top:1px solid var(--line);padding-top:10px}
+.mon{display:flex;align-items:center;gap:4px;margin-top:22px}.mon h2{margin:0;flex:1;justify-content:center;font-size:18px}.mon button{width:48px;padding:0;font-size:22px}
+.tot{text-align:center;margin:6px 0 10px}.tot strong{font-size:28px;font-weight:600;display:block}
+#flt{width:100%}
+#foot{flex:none;border-top:1px solid var(--line);padding:10px 0 max(10px,env(safe-area-inset-bottom))}#foot button{width:100%;min-height:48px}
+</style>
+</head>
+<body>
+<header><div class="w"><div class="top"><div><h1 id="day">Credit cards</h1><p id="left"></p></div><button id="gear" aria-label="Settings"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg></button></div></div></header>
+<main><div class="w"><div id="list"></div><div id="end"></div></div></main>
+<div id="foot"><div class="w"><button class="pri" id="spend">Add spending</button></div></div>
+<div id="toast" role="status" hidden><span id="toast-t"></span><button id="toast-b"></button></div>
+
+<dialog id="csheet" aria-labelledby="c-h"><form id="cform">
+  <h2 id="c-h">Card</h2>
+  <label>Card name<input id="c-title" maxlength="60" required autocomplete="off"></label>
+  <div class="two"><label>Statement day<input id="c-stmt" required type="number" inputmode="numeric" min="1" max="31" placeholder="1 to 31"></label><label>Payment due day<input id="c-due" required type="number" inputmode="numeric" min="1" max="31" placeholder="1 to 31"></label></div>
+  <p class="hint" style="margin:0">Both days are on your card statement. The app needs them to work out each bill.</p>
+  <div class="two"><label>Unpaid bill now (₹)<input id="c-bill" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0"></label><label>Credit limit (₹)<input id="c-limit" type="number" inputmode="decimal" min="0" step="0.01"></label></div>
+  <label id="c-newl">Spent since the last statement (₹)<input id="c-new" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0"></label>
+  <p class="hint" style="margin:0">Never enter your card number, CVV or PIN here. They aren't needed.</p>
+  <div class="act"><button type="button" class="sec" id="c-del" style="color:var(--late)">Delete</button><button type="button" class="sec" id="c-x">Cancel</button><button class="pri">Save</button></div>
+</form></dialog>
+<dialog id="esheet" aria-labelledby="e-h"><form id="eform">
+  <h2 id="e-h">Spending</h2>
+  <div class="two"><label>Amount (₹)<input id="e-amt" type="number" inputmode="decimal" min="0.01" step="0.01" required></label><label>Card<select id="e-card"></select></label></div>
+  <label>Details<input id="e-title" maxlength="120" autocomplete="off" placeholder="Fuel, groceries, bill payment"></label>
+  <label>Date<input id="e-date" type="date" required></label>
+  <div class="act"><button type="button" class="sec" id="e-del" style="color:var(--late)">Delete</button><button type="button" class="sec" id="e-x">Cancel</button><button class="pri">Save</button></div>
+</form></dialog>
+
+<dialog id="set" aria-labelledby="s-h"><div class="pad">
+  <h2 id="s-h">Settings</h2>
+  <button class="pri big" id="s-in">Install on this phone</button>
+  <p id="s-ios" hidden>To add this app on iPhone, open it in Safari, tap Share, then Add to Home Screen.</p>
+  <button class="sec big" id="s-no">Turn on notifications</button>
+  <p style="color:var(--soft);font-size:15px">Notifications are a bonus: your phone may not show them while the app is closed. For a dependable alert, use the bell to add a calendar reminder.</p>
+  <div class="two"><button class="sec big" id="s-ex">Save backup</button><button class="sec big" id="s-im">Restore backup</button></div>
+  <input type="file" id="s-f" accept=".json,application/json" hidden>
+  <p id="s-m" role="status" style="color:var(--soft);font-size:15px">Your data is stored only in this browser on this device. Save a backup now and then.</p>
+  <button class="sec" id="s-x">Close</button>
+</div></dialog>
+
+<dialog id="alert" aria-labelledby="a-h"><div class="pad">
+  <h2 id="a-h">Get a phone alert</h2>
+  <p id="a-t"></p>
+  <p>Add it to your phone's calendar, and the calendar will alert you even when this app is closed.</p>
+  <a class="big pri" id="a-g" target="_blank" rel="noopener">Google Calendar</a>
+  <button class="big sec" id="a-i">iPhone or other calendar</button>
+  <p id="a-m" role="status" style="color:var(--soft);font-size:15px">If you change the task later, update the calendar event too.</p>
+  <button class="sec" id="a-x">Close</button>
+</div></dialog>
+
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const p2=n=>String(n).padStart(2,'0'),iso=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
+const dt=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const plus=(s,n)=>{const d=dt(s);d.setDate(d.getDate()+n);return iso(d)};
+const today=()=>iso(new Date()),clock=()=>{const d=new Date();return p2(d.getHours())+':'+p2(d.getMinutes())};
+const fmt=(s,o)=>dt(s).toLocaleDateString(undefined,o);
+const tm=t=>{const[h,m]=t.split(':');return new Date(2000,0,1,h,m).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})};
+const dayName=s=>{const t=today();return s===t?'Today':s===plus(t,1)?'Tomorrow':s===plus(t,-1)?'Yesterday':fmt(s,{weekday:'short',day:'numeric',month:'short'})};
+let items={},alerting=null,month='',only='';
+const inr=n=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',minimumFractionDigits:n%1?2:0,maximumFractionDigits:2}).format(n);
+const r2=n=>Math.round(n*100)/100,sum=a=>r2(a.reduce((x,e)=>x+(+e.amt||0),0));
+const dayIn=(y,m,d)=>iso(new Date(y,m,Math.min(d,new Date(y,m+1,0).getDate())));
+const away=s=>{const n=Math.round((dt(s)-dt(today()))/864e5);return n<0?-n+(n===-1?' day':' days')+' overdue':n===0?'due today':n===1?'due tomorrow':'due in '+n+' days'};
+const short=s=>fmt(s,{day:'numeric',month:'short'});
+const nid=()=>'i'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+/* storage: everything stays in this browser, on this device */
+const KEY='card-tracker';
+function keep(){try{localStorage.setItem(KEY,JSON.stringify(items));return true}catch{return false}}
+function fetchAll(){try{const x=JSON.parse(localStorage.getItem(KEY)||'{}');return x&&typeof x==='object'&&!Array.isArray(x)?x:{}}catch{return {}}}
+function save(id,val){
+  const old=items[id];if(val)items[id]=val;else delete items[id];
+  if(!keep()){if(old)items[id]=old;else delete items[id];say('This browser could not save. Turn off private browsing and try again.');return false}
+  draw();return true;
+}
+let tt;function say(m,b,f){clearTimeout(tt);$('toast-t').textContent=m;$('toast-b').textContent=b||'';$('toast-b').hidden=!b;$('toast-b').onclick=()=>{$('toast').hidden=true;f&&f()};$('toast').hidden=false;tt=setTimeout(()=>$('toast').hidden=true,6000)}
+function del(id){const o=items[id];if(o&&save(id,null))say('Deleted','Undo',()=>save(id,o))}
+const cards=()=>Object.values(items).filter(x=>x.kind==='card').sort((a,b)=>a.created-b.created);
+const entries=()=>Object.values(items).filter(x=>(x.kind==='spend'||x.kind==='pay')&&items[x.card]).sort((a,b)=>b.date.localeCompare(a.date)||b.created-a.created);
+
+/* How a bill is worked out
+   Everything up to and including the last statement day is the bill.
+   Payments after that day reduce it. Spending after that day goes on the next bill.
+   Anything left unpaid carries into the next bill. */
+function bill(c){
+  const es=entries().filter(e=>e.card===c.id),net=a=>r2(sum(a.filter(e=>e.kind==='spend'))-sum(a.filter(e=>e.kind==='pay')));
+  const owed=r2((+c.opening||0)+net(es));if(!c.stmtDay||!c.dueDay)return{set:false,owed};
+  const n=new Date(),y=n.getFullYear(),m=n.getMonth(),now=today();let s=dayIn(y,m,c.stmtDay),nx=s;
+  if(s>=now)s=dayIn(y,m-1,c.stmtDay);else nx=dayIn(y,m+1,c.stmtDay);
+  const a=dt(s);let i=0,due;do due=dayIn(a.getFullYear(),a.getMonth()+i++,c.dueDay);while(due<=s);
+  const after=es.filter(e=>e.date>s),raw=r2((+c.opening||0)+net(es.filter(e=>e.date<=s))-sum(after.filter(e=>e.kind==='pay')));
+  return{set:true,owed,stmt:s,next:nx,due,raw,rem:Math.max(0,raw),fresh:sum(after.filter(e=>e.kind==='spend'))};
+}
+const WARN=5; // days before the due date that the reminder starts
+
+/* drawing */
+const bell='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 10a6 6 0 0 1 12 0c0 5 2 6 2 7H4c0-1 2-2 2-7ZM10 20.5h4"/></svg>';
+const pic='<svg width="120" height="104" viewBox="0 0 120 104" aria-hidden="true"><rect x="18" y="14" width="84" height="84" rx="12" fill="var(--field)" stroke="var(--line)" stroke-width="2"/><path d="M18 40V26a12 12 0 0 1 12-12h60a12 12 0 0 1 12 12v14Z" fill="var(--sun)"/><path d="M40 6v16M80 6v16" stroke="var(--ink)" stroke-width="5" stroke-linecap="round"/><path d="m43 69 12 12 23-25" fill="none" stroke="var(--blue)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const empty=(a,b)=>`<div class="empty">${pic}<strong>${a}</strong>${b}</div>`;
+function draw(){
+  const cs=cards(),es=entries(),now=today(),f=document.activeElement?.id;if(!month)month=now.slice(0,7);if(only&&!items[only])only='';
+  const bs=cs.map(c=>({c,b:bill(c)})),open=bs.filter(x=>x.b.rem>0).sort((a,b)=>a.b.due.localeCompare(b.b.due)),soon=open.filter(x=>x.b.due<=plus(now,WARN));
+  $('left').textContent=!cs.length?'No cards yet':open.length?inr(sum(open.map(x=>({amt:x.b.rem}))))+' to pay · next '+open[0].c.title+', '+short(open[0].b.due):'No bills to pay';
+  try{soon.length?navigator.setAppBadge?.(soon.length):navigator.clearAppBadge?.()}catch{}
+  let h=soon.map(({c,b})=>`<div class="warn${b.due<now?' late':''}" role="alert"><span>${esc(c.title)} bill ${inr(b.rem)} is ${away(b.due)}</span><button class="pri" data-pay="${esc(c.id)}" id="wp-${esc(c.id)}">Paid</button></div>`).join('');
+  h+=bs.map(({c,b})=>{const e=esc(c.id),pc=c.limit?Math.max(0,Math.round(b.owed/c.limit*100)):0,l=b.rem&&b.due<now;
+    return `<section class="card"><div class="hd"><b>${esc(c.title)}</b>${b.set?`<button class="bell" data-bell="${e}" id="cb-${e}" aria-label="Phone alert for ${esc(c.title)} bill">${bell}</button>`:''}<button data-card="${e}" id="ce-${e}" aria-label="Edit ${esc(c.title)}">Edit</button></div>
+    <div class="fig"><div><span>Bill to pay</span><strong class="${l?'late':''}">${b.set?(b.rem?inr(b.rem):'Nothing due'):'Not set'}</strong>${b.rem?`<small class="${l?'late':''}">${esc(short(b.due))}, ${away(b.due)}</small>`:b.set?`<small>Next statement ${esc(short(b.next))}</small>`:''}</div>
+    <div><span>Total owed</span><strong>${inr(b.owed)}</strong>${c.limit?`<small>${inr(r2(c.limit-b.owed))} available</small>`:''}</div>
+    ${b.set?`<div class="wide"><span>New spending, goes on the ${esc(short(b.next))} statement</span><strong>${inr(b.fresh)}</strong></div>`:''}</div>
+    ${c.limit?`<div><div class="bar"><i class="${pc>=80?'hi':''}" style="width:${Math.min(100,pc)}%"></i></div><p class="hint">${pc}% of ${inr(c.limit)} limit used</p></div>`:''}
+    ${b.set?'':'<p class="hint">Add the statement day and due day so bills are worked out for you.</p>'}
+    <div class="act">${b.set?`<button class="sec" data-pay="${e}" id="cp-${e}">Record payment</button>`:`<button class="pri" data-card="${e}" id="cs-${e}">Set up card</button>`}<button class="sec" data-spend="${e}" id="cx-${e}">Add spending</button></div></section>`}).join('');
+  if(!cs.length)h+=empty('Add your cards','Then add each purchase as you make it. The app totals it into your next bill.')+'<button class="pri" id="starter" style="width:100%">Add HDFC, ICICI and IDFC FIRST</button>';
+  h+='<button class="sec" id="newcard">Add '+(cs.length?'another':'a different')+' card</button>';
+  if(es.length){
+    const a=es.filter(e=>e.date.startsWith(month)&&(!only||e.card===only));
+    h+=`<div class="mon"><button class="sec" id="m-prev" aria-label="Previous month">‹</button><h2>${esc(fmt(month+'-01',{month:'long',year:'numeric'}))}</h2><button class="sec" id="m-next" aria-label="Next month">›</button></div><p class="tot"><strong>${inr(sum(a.filter(e=>e.kind==='spend')))}</strong>spent</p>
+    <select id="flt" aria-label="Show one card"><option value="">All cards</option>${cs.map(c=>`<option value="${esc(c.id)}"${only===c.id?' selected':''}>${esc(c.title)}</option>`).join('')}</select>`
+    +(a.map(e=>`<div class="row"><button class="open" data-entry="${esc(e.id)}" id="o-${esc(e.id)}"><b>${esc(e.title||(e.kind==='pay'?'Payment':'Spending'))}</b><small>${esc(items[e.card].title)} · ${esc(dayName(e.date))}${e.kind==='pay'&&e.title?' · Payment':''}</small></button><span class="amt">${e.kind==='pay'?'−':''}${inr(+e.amt)}</span></div>`).join('')||'<p class="hint" style="text-align:center">Nothing recorded this month.</p>');
+  }
+  $('list').innerHTML=h;const x=f&&$(f);if(x&&x!==document.activeElement)x.focus({preventScroll:true});
+}
+$('list').onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.card)cardSheet(d.card);else if(d.pay)entrySheet('pay',d.pay);else if(d.spend)entrySheet('spend',d.spend);else if(d.entry)entrySheet(items[d.entry].kind,'',d.entry);else if(d.bell)cardBell(d.bell);
+  else if(b.id==='newcard')cardSheet();
+  else if(b.id==='starter'){const n=Date.now();['HDFC','ICICI','IDFC FIRST'].forEach((title,i)=>{const id=nid()+i;items[id]={id,kind:'card',title,created:n+i,opening:0,limit:0,stmtDay:0,dueDay:0}});if(keep())say('Cards added. Now set up each one.');draw()}
+  else if(b.id==='m-prev'||b.id==='m-next'){const x=dt(month+'-01');x.setMonth(x.getMonth()+(b.id==='m-next'?1:-1));month=iso(x).slice(0,7);draw()}
+};
+$('list').onchange=e=>{if(e.target.id==='flt'){only=e.target.value;draw()}};
+$('spend').onclick=()=>entrySheet('spend');
+
+/* cards */
+let cid='',ent=null,shown='';const cval=n=>n?String(n):'';
+function cardSheet(id){
+  const c=items[id]||{},b=id?bill(c):{};cid=id||'';shown=b.set?cval(b.rem):'';$('c-h').textContent=id?'Edit card':'New card';
+  $('c-title').value=c.title||'';$('c-stmt').value=cval(c.stmtDay);$('c-due').value=cval(c.dueDay);$('c-limit').value=cval(c.limit);$('c-bill').value=shown;$('c-new').value='';$('c-newl').hidden=!!b.set;$('c-del').hidden=!id;$('csheet').showModal();
+}
+$('cform').onsubmit=e=>{
+  e.preventDefault();const title=$('c-title').value.trim();if(!title)return;
+  const id=cid||nid(),old=items[id]||{id,kind:'card',created:Date.now(),opening:0},v={...old,title,stmtDay:+$('c-stmt').value,dueDay:+$('c-due').value,limit:r2(+$('c-limit').value||0)};
+  const w=$('c-bill').value,fresh=r2(+$('c-new').value||0);items[id]=v;
+  if(w!==shown)v.opening=r2((+v.opening||0)+(+w||0)-bill(v).raw);
+  if(fresh>0){const x=nid();items[x]={id:x,kind:'spend',card:id,amt:fresh,title:'Earlier spending',date:today(),created:Date.now()}}
+  if(save(id,v)){$('csheet').close();say(title+' saved','Phone alert',()=>cardBell(id))}
+};
+$('c-x').onclick=()=>$('csheet').close();
+$('c-del').onclick=()=>{const c=items[cid],es=entries().filter(e=>e.card===cid);$('csheet').close();if(c){es.forEach(e=>delete items[e.id]);save(c.id,null);say('Card deleted','Undo',()=>{es.forEach(e=>items[e.id]=e);save(c.id,c)})}};
+
+/* spending and payments */
+let last='';try{last=localStorage.getItem('card-tracker-last')||''}catch{}
+function entrySheet(kind,card,id){
+  const cs=cards();if(!cs.length){cardSheet();return}
+  const x=items[id]||{};ent={id:id||'',kind};
+  $('e-h').textContent=id?(kind==='pay'?'Edit payment':'Edit spending'):kind==='pay'?'Record payment':'Add spending';
+  $('e-card').innerHTML=cs.map(c=>`<option value="${esc(c.id)}">${esc(c.title)}</option>`).join('');$('e-card').value=x.card||card||(items[last]?last:cs[0].id);
+  $('e-title').placeholder=kind==='pay'?'Optional, such as UPI':'Fuel, groceries, shopping';
+  $('e-amt').value=x.amt||(kind==='pay'&&card&&bill(items[card]).rem)||'';$('e-title').value=x.title||'';$('e-date').value=x.date||today();$('e-date').max=today();$('e-del').hidden=!id;$('esheet').showModal();if(!id)$('e-amt').focus();
+}
+$('eform').onsubmit=e=>{
+  e.preventDefault();const amt=r2(+$('e-amt').value);if(!(amt>0)||!ent)return;
+  const id=ent.id||nid(),v={...(items[id]||{id,kind:ent.kind,created:Date.now()}),card:$('e-card').value,amt,title:$('e-title').value.trim(),date:$('e-date').value};
+  if(!save(id,v))return;last=v.card;try{localStorage.setItem('card-tracker-last',last)}catch{}
+  $('esheet').close();const c=items[v.card],b=bill(c);
+  say(v.kind==='pay'?(b.set&&!b.rem?c.title+' bill fully paid':'Payment saved'):c.title+' total is now '+inr(b.owed));
+};
+$('e-x').onclick=()=>$('esheet').close();$('e-del').onclick=()=>{$('esheet').close();if(ent?.id)del(ent.id)};
+
+/* a monthly calendar alert, at least two days before the due date */
+function cardBell(id){
+  const c=items[id],b=c&&bill(c);if(!b?.set)return;let d=plus(b.due,-2);if(dt(d).getDate()>28)d=d.slice(0,8)+'28';
+  while(d<=today()){const x=dt(d);d=iso(new Date(x.getFullYear(),x.getMonth()+1,x.getDate()))}
+  const t=alerting={id:c.id,title:'Pay '+c.title+' credit card bill',note:'Payment is due on day '+c.dueDay+' of the month',day:d.replace(/-/g,'')};
+  $('a-t').innerHTML='<b>'+esc(t.title)+'</b><br>'+esc(fmt(d,{weekday:'short',day:'numeric',month:'short'}))+', 10 am, then every month';
+  $('a-m').textContent='If your due day changes, update the calendar event too.';
+  $('a-g').href='https://calendar.google.com/calendar/render?'+new URLSearchParams({action:'TEMPLATE',text:t.title,dates:t.day+'T100000/'+t.day+'T101500',details:t.note,ctz:Intl.DateTimeFormat().resolvedOptions().timeZone||'Asia/Kolkata',recur:'RRULE:FREQ=MONTHLY'});
+  $('alert').showModal();
+}
+$('a-x').onclick=()=>$('alert').close();
+$('a-i').onclick=()=>{
+  const t=alerting,x=s=>s.replace(/([\\;,])/g,'\\$1');
+  dl('card-bill-reminder.ics',['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Credit card tracker//EN','BEGIN:VEVENT','UID:'+t.id+'@cards','DTSTAMP:'+new Date().toISOString().replace(/[-:]|\.\d+/g,''),'DTSTART:'+t.day+'T100000','DTEND:'+t.day+'T101500','SUMMARY:'+x(t.title),'DESCRIPTION:'+x(t.note),'RRULE:FREQ=MONTHLY','BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+x(t.title),'TRIGGER:PT0M','END:VALARM','END:VEVENT','END:VCALENDAR',''].join('\r\n'),'text/calendar');
+  $('a-m').textContent='Open the reminder file and choose your calendar to finish.';
+};
+const reminders=()=>cards().map(c=>({c,b:bill(c)})).filter(x=>x.b.rem>0).map(({c,b})=>{const d=dt(plus(b.due,-WARN));d.setHours(9);return{tag:c.id+b.due,title:c.title+' bill: '+inr(b.rem),body:'Pay by '+short(b.due),from:+d,until:+d+30*864e5}});
+let seen=today();const fresh=()=>{if(today()!==seen){seen=today();draw()}};setInterval(fresh,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)fresh()});
+
+/* settings: install, notifications, backup */
+const dl=(name,data,type)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)};
+let ask=null;const alone=matchMedia('(display-mode: standalone)').matches||navigator.standalone,ios=/iPhone|iPad/.test(navigator.userAgent);
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;$('s-in').hidden=false});
+addEventListener('appinstalled',()=>{ask=null;$('s-in').hidden=true});
+$('s-in').hidden=true;$('s-ios').hidden=!ios||!!alone;
+$('s-in').onclick=async()=>{if(ask){ask.prompt();await ask.userChoice;ask=null;$('s-in').hidden=true}};
+const canNote=()=>'Notification' in window&&'serviceWorker' in navigator;
+$('gear').onclick=()=>{$('s-no').hidden=!canNote()||Notification.permission!=='default';$('set').showModal()};
+$('s-x').onclick=()=>$('set').close();
+$('s-no').onclick=async()=>{const p=await Notification.requestPermission();$('s-m').textContent=p==='granted'?'Notifications are on.':'Notifications are off. You can allow them in your phone settings.';$('s-no').hidden=p!=='default';if(p==='granted'){background();check()}};
+$('s-ex').onclick=()=>{dl('cards-backup-'+today()+'.json',JSON.stringify(items,null,1),'application/json');$('s-m').textContent='Backup saved to your downloads.'};
+$('s-im').onclick=()=>$('s-f').click();
+$('s-f').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const x=JSON.parse(await f.text()),n={};for(const id in x)if(/^[\w-]+$/.test(id)&&['card','spend','pay'].includes(x[id]?.kind)&&typeof (x[id].title??'')==='string')n[id]={...x[id],id};
+    if(!Object.keys(n).length)throw 0;const old=items;items={...items,...n};if(!keep()){items=old;throw 0}draw();$('s-m').textContent='Restored '+Object.keys(n).length+' items.'}
+  catch{$('s-m').textContent='That file is not a backup from this app.'}
+};
+/* the service worker makes the app work offline and shows notifications */
+async function check(){
+  if(!canNote()||!('caches' in window))return;
+  try{const c=await caches.open(KEY+'-data');await c.put('reminders.json',new Response(JSON.stringify(reminders())));
+    if(Notification.permission==='granted')(await navigator.serviceWorker.ready).active.postMessage('check')}catch{}
+}
+async function background(){try{const g=await navigator.serviceWorker.ready;if(g.periodicSync)await g.periodicSync.register('remind',{minInterval:12*36e5})}catch{}}
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').then(()=>{check();if(canNote()&&Notification.permission==='granted')background()}).catch(()=>{});
+navigator.storage?.persist?.().catch(()=>{});
+addEventListener('storage',e=>{if(e.key===KEY){items=fetchAll();draw()}});
+items=fetchAll();draw();setInterval(check,30000);
+}
+</script>
+</body>
+</html>
