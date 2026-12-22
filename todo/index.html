@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>My to-do tracker</title>
+<meta name="description" content="To-do list, reminders and daily habits. Works offline.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#12383f">
+<meta name="apple-mobile-web-app-title" content="To-do">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--sun:light-dark(#12383f,#0f2a30);--on:#fff;--bg:light-dark(#fff,#14181a);--ink:light-dark(#182326,#edf1f1);--soft:light-dark(#566468,#a0adb0);--line:light-dark(#dde3e4,#2e3639);--field:light-dark(#f3f5f5,#1f2528);--blue:light-dark(#0f6a75,#6cc5cf);--onblue:light-dark(#fff,#0c2226);--late:light-dark(#b3261e,#ff9a8f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "IBM Plex Sans",system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border:0;background:none;border-radius:8px}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.w{width:100%;max-width:720px;margin:0 auto;padding-inline:16px}
+.pri{background:var(--blue);color:var(--onblue);font-weight:600;padding:0 18px}
+.sec{background:var(--field);font-weight:500;padding:0 16px}
+input:not([type=checkbox]),select,textarea{width:100%;min-height:48px;border:1px solid var(--line);border-radius:8px;background:var(--field);padding:10px 12px;font-size:16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--sun);color:var(--on);padding:14px 0 12px;flex:none}
+header :focus-visible{outline-color:var(--on)}
+.top{display:flex;align-items:center;gap:14px}
+h1{font-size:24px;letter-spacing:-.01em;line-height:1.15;margin:0;font-weight:600}
+#left{margin:4px 0 0;font-size:15px;color:#c3d6d9}
+.top{position:relative;padding-right:52px}#gear{position:absolute;right:-8px;top:-6px;width:44px;display:grid;place-items:center;padding:0}
+.tabs{display:flex;gap:4px;margin-left:auto;background:#ffffff1f;border-radius:8px;padding:3px}
+.tabs button{padding:0 13px;font-weight:600;font-size:15px}
+.tabs [aria-pressed=true]{background:#fff;color:#12383f}
+#week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:12px}
+#week button{padding:6px 0 5px;line-height:1.2;font-size:13px}
+#week b{display:block;font-size:18px}
+#week i{display:block;height:6px;width:6px;border-radius:9px;margin:3px auto 0}
+#week i.on{background:currentColor}
+#week button{color:#c3d6d9}#week b{color:#fff;font-weight:600}#week [aria-pressed=true],#week [aria-pressed=true] b{background:#fff;color:#12383f}
+@media(max-width:460px){.top{flex-wrap:wrap;row-gap:10px}.top{padding-right:0}#gear{right:-8px}.tabs{margin:0;width:100%}.tabs button{flex:1}}
+@media(max-height:560px){#week{display:none}}
+</style>
+<header><div class="w">
+  <div class="top"><div><h1 id="day"></h1><p id="left"></p></div>
+    <button id="gear" aria-label="Settings"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg></button><div class="tabs"><button id="tab-tasks" aria-pressed="true">Tasks</button><button id="tab-habits" aria-pressed="false">Habits</button></div></div>
+  <div id="week" role="group" aria-label="Show one day"></div>
+</div></header>
+
+<style>
+main{flex:1;overflow-y:auto;overscroll-behavior:contain}
+#msg{background:var(--field);padding:12px 14px;border-radius:8px;margin:14px 0 0}
+#due{background:var(--blue);color:var(--onblue);border-radius:8px;padding:12px 14px;margin:14px 0 0;display:flex;align-items:center;gap:10px;font-weight:600}
+#due span{flex:1;overflow-wrap:anywhere}#due button{padding:0 12px;border:2px solid;font-weight:600}
+#q{margin-top:14px}
+h2{font-size:16px;margin:20px 0 2px;font-weight:600;display:flex;gap:8px}h2 span{color:var(--soft);font-weight:500}h2.late{color:var(--late)}
+.row{display:flex;align-items:center;gap:4px;border-bottom:1px solid var(--line);padding:5px 0}
+.tick{flex:none;width:44px;display:grid;place-items:center;margin-left:-9px}
+.tick::before{content:"";grid-area:1/1;width:22px;height:22px;border-radius:5px;border:2px solid var(--soft)}
+.done .tick::before{background:var(--blue);border-color:var(--blue)}.done .tick::after{content:"";grid-area:1/1;width:6px;height:11px;border:solid var(--onblue);border-width:0 2.5px 2.5px 0;transform:translateY(-1px) rotate(45deg)}
+.open{flex:1;text-align:start;padding:6px 4px;overflow-wrap:anywhere}
+.open b{font-weight:500;display:block}.imp b{font-weight:600}.done b{text-decoration:line-through;color:var(--soft)}
+.open small{font-size:14px;color:var(--soft);display:block}.late small{color:var(--late)}
+.star{color:var(--blue);border:1px solid;border-radius:5px;font-size:13px;font-weight:500;flex:none;padding:1px 7px}
+.bell{flex:none;width:44px;display:grid;place-items:center;color:var(--blue)}
+.empty{text-align:center;padding:9vh 12px;color:var(--soft)}.empty strong{display:block;color:var(--ink);font-size:21px;margin-bottom:4px}
+.empty svg{display:block;margin:0 auto 16px}
+details{margin-top:20px}summary{font-weight:600;min-height:44px;display:flex;align-items:center;cursor:pointer}
+.hab{border-bottom:1px solid var(--line);padding:12px 0}
+.hab div:first-child{display:flex;align-items:center;gap:8px}.hab .open{font-weight:600}.hab span{color:var(--soft);font-size:15px;flex:none}
+.dots{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.dots button{padding:0;background:var(--field);font-size:13px;line-height:1.15;color:var(--soft)}
+.dots [aria-pressed=true]{background:var(--blue);color:var(--onblue);font-weight:600}
+#end{height:24px}
+</style>
+<main><div class="w">
+  <p id="msg" hidden></p>
+  <div id="due" role="alert" hidden><span id="due-t"></span><button id="due-done">Done</button><button id="due-later">Snooze</button></div>
+  <input id="q" type="search" placeholder="Search tasks" aria-label="Search tasks" hidden>
+  <div id="list"></div><div id="end"></div>
+</div></main>
+
+<style>
+#add{flex:none;border-top:1px solid var(--line);background:var(--bg);padding:10px 0 max(10px,env(safe-area-inset-bottom))}
+#add .w{display:flex;gap:8px}#add input{flex:1}#add button{min-height:48px;flex:none}
+#more{width:48px;display:grid;place-items:center;padding:0}
+#toast{position:fixed;left:16px;right:16px;bottom:88px;max-width:440px;margin:auto;background:var(--ink);color:var(--bg);border-radius:8px;padding:6px 8px 6px 16px;display:flex;align-items:center;gap:8px;z-index:3;min-height:52px}
+#toast span{flex:1;overflow-wrap:anywhere}#toast button{font-weight:600;padding:0 12px;text-decoration:underline}
+dialog{border:0;padding:0;background:var(--bg);color:var(--ink);width:100%;max-width:560px;margin:auto auto 0;border-radius:14px 14px 0 0;max-height:92%;overflow:auto}
+dialog::backdrop{background:#0009}
+@media(min-width:620px){dialog{margin:auto;border-radius:14px}}
+dialog form,.pad{padding:20px 16px max(20px,env(safe-area-inset-bottom));display:grid;gap:14px}
+dialog h2{margin:0;font-size:21px}
+label{display:grid;gap:5px;font-size:15px;font-weight:500}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips button{font-size:15px}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px}.chk input{width:22px;height:22px;accent-color:var(--blue)}
+.act{display:flex;gap:8px}.act .pri{flex:1}.act button{min-height:50px}#f-del{color:var(--late)}
+a.big,.pad .big{display:flex;align-items:center;justify-content:center;min-height:52px;border-radius:8px;text-align:center;text-decoration:none;font-weight:600;padding:0 14px}
+.pad p{margin:0}
+</style>
+<form id="add"><div class="w"><input id="new" maxlength="200" placeholder="Add a task for today" aria-label="New item" autocomplete="off" enterkeyhint="done"><button type="button" id="more" class="sec" aria-label="Add with date and time"><svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg></button><button class="pri" id="go">Add</button></div></form>
+<div id="toast" role="status" hidden><span id="toast-t"></span><button id="toast-b"></button></div>
+
+<dialog id="sheet" aria-labelledby="f-h"><form id="form">
+  <h2 id="f-h">Task</h2>
+  <label>Title<input id="f-title" maxlength="200" required autocomplete="off"></label>
+  <div id="f-task" style="display:grid;gap:14px">
+    <div class="chips"><button type="button" class="sec" data-d="0">Today</button><button type="button" class="sec" data-d="1">Tomorrow</button><button type="button" class="sec" data-d="7">Next week</button><button type="button" class="sec" data-d="">No date</button></div>
+    <div class="two"><label>Date<input type="date" id="f-due"></label><label>Time<input type="time" id="f-time"></label></div>
+    <label>Repeat<select id="f-rep"><option value="">Does not repeat</option><option value="daily">Every day</option><option value="weekly">Every week</option><option value="monthly">Every month</option></select></label>
+    <label>Notes<textarea id="f-note" rows="2" maxlength="2000"></textarea></label>
+    <label class="chk"><input type="checkbox" id="f-star">Important</label>
+  </div>
+  <div class="act"><button type="button" class="sec" id="f-del">Delete</button><button type="button" class="sec" id="f-x">Cancel</button><button class="pri">Save</button></div>
+</form></dialog>
+
+<dialog id="set" aria-labelledby="s-h"><div class="pad">
+  <h2 id="s-h">Settings</h2>
+  <button class="pri big" id="s-in">Install on this phone</button>
+  <p id="s-ios" hidden>To add this app on iPhone, open it in Safari, tap Share, then Add to Home Screen.</p>
+  <button class="sec big" id="s-no">Turn on notifications</button>
+  <p style="color:var(--soft);font-size:15px">Notifications are a bonus: your phone may not show them while the app is closed. For a dependable alert, use the bell to add a calendar reminder.</p>
+  <div class="two"><button class="sec big" id="s-ex">Save backup</button><button class="sec big" id="s-im">Restore backup</button></div>
+  <input type="file" id="s-f" accept=".json,application/json" hidden>
+  <p id="s-m" role="status" style="color:var(--soft);font-size:15px">Your data is stored only in this browser on this device. Save a backup now and then.</p>
+  <button class="sec" id="s-x">Close</button>
+</div></dialog>
+
+<dialog id="alert" aria-labelledby="a-h"><div class="pad">
+  <h2 id="a-h">Get a phone alert</h2>
+  <p id="a-t"></p>
+  <p>Add it to your phone's calendar, and the calendar will alert you even when this app is closed.</p>
+  <a class="big pri" id="a-g" target="_blank" rel="noopener">Google Calendar</a>
+  <button class="big sec" id="a-i">iPhone or other calendar</button>
+  <p id="a-m" role="status" style="color:var(--soft);font-size:15px">If you change the task later, update the calendar event too.</p>
+  <button class="sec" id="a-x">Close</button>
+</div></dialog>
+
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const p2=n=>String(n).padStart(2,'0'),iso=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
+const dt=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const plus=(s,n)=>{const d=dt(s);d.setDate(d.getDate()+n);return iso(d)};
+const today=()=>iso(new Date()),clock=()=>{const d=new Date();return p2(d.getHours())+':'+p2(d.getMinutes())};
+const fmt=(s,o)=>dt(s).toLocaleDateString(undefined,o);
+const tm=t=>{const[h,m]=t.split(':');return new Date(2000,0,1,h,m).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})};
+const REP={daily:'every day',weekly:'every week',monthly:'every month'};
+let items={},view='tasks',pick='',ready=true,editing=null,alerting=null,drawn='',dueId=null,doneOpen=false;
+const snooze={};
+const dayName=s=>{const t=today();return s===t?'Today':s===plus(t,1)?'Tomorrow':s===plus(t,-1)?'Yesterday':fmt(s,{weekday:'short',day:'numeric',month:'short'})};
+const late=t=>t.due&&(t.due<today()||t.due===today()&&t.time&&t.time<clock());
+const tasks=()=>Object.values(items).filter(x=>x.kind==='task'),habits=()=>Object.values(items).filter(x=>x.kind==='habit').sort((a,b)=>a.created-b.created);
+const ord=(a,b)=>(a.due||'9').localeCompare(b.due||'9')||(a.time||'99').localeCompare(b.time||'99')||(b.star?1:0)-(a.star?1:0)||a.created-b.created;
+
+/* storage: everything stays in this browser, on this device */
+const KEY='todo-tracker';
+function keep(){try{localStorage.setItem(KEY,JSON.stringify(items));return true}catch{return false}}
+function fetchAll(){try{const x=JSON.parse(localStorage.getItem(KEY)||'{}');return x&&typeof x==='object'&&!Array.isArray(x)?x:{}}catch{return {}}}
+function save(id,val){
+  const old=items[id];if(val)items[id]=val;else delete items[id];
+  if(!keep()){if(old)items[id]=old;else delete items[id];say('This browser could not save. Turn off private browsing and try again.');return false}
+  draw();return true;
+}
+const nid=()=>'i'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+let tt;function say(m,b,f){clearTimeout(tt);$('toast-t').textContent=m;$('toast-b').textContent=b||'';$('toast-b').hidden=!b;$('toast-b').onclick=()=>{$('toast').hidden=true;f&&f()};$('toast').hidden=false;tt=setTimeout(()=>$('toast').hidden=true,6000)}
+function next(t){
+  const now=today();let d=t.due||now,n=0;
+  if(t.repeat==='monthly'){const s=dt(d),a=t.anchor||s.getDate();do{n++;const last=new Date(s.getFullYear(),s.getMonth()+n+1,0).getDate();d=iso(new Date(s.getFullYear(),s.getMonth()+n,Math.min(a,last)))}while(d<=now);return d}
+  const k=t.repeat==='weekly'?7:1;do d=plus(d,k);while(d<=now);return d;
+}
+function tick(id){
+  const t=items[id];if(!t)return;const old={...t};
+  if(t.done){save(id,{...t,done:false,doneAt:null});return}
+  if(t.repeat){const d=next(t);if(save(id,{...t,due:d}))say('Done. Next: '+dayName(d),'Undo',()=>save(id,old))}
+  else if(save(id,{...t,done:true,doneAt:Date.now()}))say('Done','Undo',()=>save(id,old));
+}
+function del(id){const o=items[id];if(o&&save(id,null))say('Deleted','Undo',()=>save(id,o))}
+
+/* drawing */
+const bell='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 10a6 6 0 0 1 12 0c0 5 2 6 2 7H4c0-1 2-2 2-7ZM10 20.5h4"/></svg>';
+const row=(t,sd)=>{const l=!t.done&&late(t),m=[sd&&t.due?dayName(t.due):'',t.time?tm(t.time):'',REP[t.repeat]||'',t.note?t.note.split('\n')[0].slice(0,70):''].filter(Boolean).join(' · ');
+  return `<div class="row${t.done?' done':''}${l?' late':''}${t.star?' imp':''}"><button class="tick" id="k-${esc(t.id)}" data-tick="${esc(t.id)}" aria-label="${t.done?'Mark not done':'Mark done'}: ${esc(t.title)}"></button><button class="open" id="o-${esc(t.id)}" data-open="${esc(t.id)}"><b>${esc(t.title)}</b>${m?`<small>${esc(m)}</small>`:''}</button>${t.star&&!t.done?'<span class="star">Important</span>':''}${t.due&&t.time&&!t.done?`<button class="bell" id="b-${esc(t.id)}" data-bell="${esc(t.id)}" aria-label="Phone alert for ${esc(t.title)}">${bell}</button>`:''}</div>`};
+const group=(h,a,sd,c)=>a.length?`<h2 class="${c||''}">${h} <span>${a.length}</span></h2>`+a.map(t=>row(t,sd)).join(''):'';
+const pic='<svg width="120" height="104" viewBox="0 0 120 104" aria-hidden="true"><rect x="18" y="14" width="84" height="84" rx="12" fill="var(--field)" stroke="var(--line)" stroke-width="2"/><path d="M18 40V26a12 12 0 0 1 12-12h60a12 12 0 0 1 12 12v14Z" fill="var(--sun)"/><path d="M40 6v16M80 6v16" stroke="var(--ink)" stroke-width="5" stroke-linecap="round"/><path d="m43 69 12 12 23-25" fill="none" stroke="var(--blue)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const empty=(a,b)=>`<div class="empty">${pic}<strong>${a}</strong>${b}</div>`;
+function streak(h){const s=new Set(h.days||[]);let d=today(),n=0;if(!s.has(d))d=plus(d,-1);while(s.has(d)){n++;d=plus(d,-1)}return n}
+function draw(){
+  const now=today(),d=new Date(),f=document.activeElement?.id,all=tasks(),open=all.filter(t=>!t.done).sort(ord);drawn=now+clock();
+  if(pick&&pick<now)pick='';
+  $('day').textContent=d.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'});
+  const n=open.filter(t=>t.due&&t.due<=now).length,od=open.filter(t=>t.due&&t.due<now).length,hs=habits(),hd=hs.filter(h=>(h.days||[]).includes(now)).length;
+  if(ready)$('left').textContent=view==='habits'?(hs.length?hd+' of '+hs.length+' habits done today':'No habits yet'):n?[n-od?(n-od)+' due today':'',od?od+' overdue':''].filter(Boolean).join(' · '):'Nothing due today';
+  for(const v of['tasks','habits'])$('tab-'+v).setAttribute('aria-pressed',view===v);
+  $('week').hidden=view!=='tasks';
+  $('week').innerHTML=[0,1,2,3,4,5,6].map(i=>{const s=plus(now,i),c=open.filter(t=>t.due===s).length;return `<button id="w-${i}" data-day="${s}" aria-pressed="${pick===s}" aria-label="${esc(fmt(s,{weekday:'long',day:'numeric',month:'long'}))}, ${c} tasks">${esc(fmt(s,{weekday:'short'}))}<b>${dt(s).getDate()}</b><i class="${c?'on':''}"></i></button>`}).join('');
+  $('new').placeholder=view==='habits'?'Add a daily habit':'Add a task for '+(pick&&pick!==now?dayName(pick):'today').replace(/^To/,'to');
+  $('more').hidden=view==='habits';$('q').hidden=view!=='tasks'||all.length<6&&!$('q').value;
+  let h='';
+  if(!ready)h='';
+  else if(view==='habits')h=hs.length?hs.map(x=>{const k=streak(x),e=esc(x.id);return `<div class="hab"><div><button class="open" id="o-${e}" data-open="${e}">${esc(x.title)}</button><span>${k?k+(k===1?' day':' days')+' in a row':'Start today'}</span></div><div class="dots">${[6,5,4,3,2,1,0].map(i=>{const s=plus(now,-i),on=(x.days||[]).includes(s);return `<button id="h-${e}-${i}" data-hab="${e}" data-on="${s}" aria-pressed="${on}" aria-label="${esc(x.title)}, ${esc(fmt(s,{weekday:'long',day:'numeric'}))}">${i?esc(fmt(s,{weekday:'short'})):'Today'}<br>${dt(s).getDate()}</button>`}).join('')}</div></div>`}).join(''):empty('Build a daily habit','Add one below, such as “Drink water” or “Walk 20 minutes”, then tap each day you do it.')+'<button class="pri" id="starter" style="width:100%">Add 10 starter habits</button>';
+  else{
+    const q=$('q').value.trim().toLowerCase(),hit=t=>!q||(t.title+' '+(t.note||'')).toLowerCase().includes(q),o=open.filter(hit),dn=all.filter(t=>t.done&&hit(t)).sort((a,b)=>b.doneAt-a.doneAt),t1=plus(now,1);
+    if(q)h=group('Found',o,true)+group('Done',dn,true)||empty('No match','Try another word.');
+    else if(pick){const a=o.filter(t=>t.due===pick);h=group(esc(dayName(pick)),a)||empty('Nothing on '+esc(dayName(pick)).replace(/^To/,'to'),'Add something below, or tap the day again to see everything.')}
+    else{
+      h=group('Overdue',o.filter(t=>t.due&&t.due<now),true,'late')+group('Today',o.filter(t=>t.due===now))+group('Tomorrow',o.filter(t=>t.due===t1))+group('Later',o.filter(t=>t.due>t1),true)+group('No date',o.filter(t=>!t.due));
+      if(!h)h=empty(dn.length?'All tasks complete':'No tasks yet',dn.length?'Add a new task below.':'Add your first task below. Use the clock to set a date and time.');
+      if(dn.length)h+=`<details id="dn"${doneOpen?' open':''}><summary>Done (${dn.length})</summary>${dn.slice(0,100).map(t=>row(t)).join('')}<button class="sec" id="clear">Clear done tasks</button></details>`;
+    }
+  }
+  $('list').innerHTML=h;const e=f&&$(f);if(e&&e!==document.activeElement)e.focus({preventScroll:true});
+  remind();
+}
+function remind(){
+  const t=ready&&tasks().filter(t=>!t.done&&t.time&&t.due===today()&&t.time<=clock()&&!(snooze[t.id]>Date.now())).sort(ord)[0];
+  $('due').hidden=!t;dueId=t?t.id:null;if(t){const s='Due '+tm(t.time)+': '+t.title;if($('due-t').textContent!==s)$('due-t').textContent=s}
+}
+
+/* the edit sheet */
+const F=['title','due','time','rep','note'];
+function sheet(id,kind,title){
+  const t=items[id]||{kind,title:title||'',due:pick||today()};editing={id,kind:t.kind};
+  $('f-h').textContent=(id?'Edit ':'New ')+t.kind;$('f-title').value=t.title;$('f-due').value=t.due||'';$('f-time').value=t.time||'';$('f-rep').value=t.repeat||'';$('f-note').value=t.note||'';$('f-star').checked=!!t.star;
+  $('f-task').hidden=t.kind!=='task';$('f-task').style.display=t.kind==='task'?'grid':'none';$('f-del').hidden=!id;$('sheet').showModal();if(!id)$('f-title').focus();
+}
+$('form').onsubmit=e=>{
+  e.preventDefault();const title=$('f-title').value.trim();if(!title||!editing)return;
+  const id=editing.id||nid(),old=items[id]||{id,kind:editing.kind,created:Date.now(),done:false};let v={...old,title};
+  if(editing.kind==='task'){let due=$('f-due').value;const time=$('f-time').value,repeat=$('f-rep').value;if((time||repeat)&&!due)due=today();
+    v={...v,due,time,repeat,note:$('f-note').value.trim(),star:$('f-star').checked,anchor:due===old.due&&old.anchor||(due?dt(due).getDate():0)}}
+  if(!save(id,v)){say('Your list is not open yet, so this was not saved.');return}
+  if(!editing.id)$('new').value='';$('sheet').close();delete snooze[id];
+  if(v.time&&(v.time!==old.time||v.due!==old.due))say('Saved for '+dayName(v.due)+', '+tm(v.time),'Phone alert',()=>bellFor(id));
+};
+$('f-x').onclick=()=>$('sheet').close();$('sheet').onclose=()=>editing=null;
+$('f-del').onclick=()=>{const id=editing?.id;$('sheet').close();if(id)del(id)};
+document.querySelector('.chips').onclick=e=>{const b=e.target.closest('[data-d]');if(b){$('f-due').value=b.dataset.d===''?'':plus(today(),+b.dataset.d);if(b.dataset.d==='')$('f-time').value=''}};
+
+/* phone alerts through the calendar */
+const stamp=(t,m)=>{const d=dt(t.due),[a,b]=t.time.split(':');d.setHours(+a,+b+m);return iso(d).replace(/-/g,'')+'T'+p2(d.getHours())+p2(d.getMinutes())+'00'};
+function bellFor(id){
+  const t=items[id];if(!t||!t.time)return;alerting=id;
+  $('a-t').innerHTML='<b>'+esc(t.title)+'</b><br>'+esc([dayName(t.due),tm(t.time),REP[t.repeat]].filter(Boolean).join(' · '));
+  const u=new URLSearchParams({action:'TEMPLATE',text:t.title,dates:stamp(t,0)+'/'+stamp(t,15),details:t.note||'',ctz:Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC'});
+  if(t.repeat)u.set('recur','RRULE:FREQ='+t.repeat.toUpperCase());
+  $('a-g').href='https://calendar.google.com/calendar/render?'+u;$('alert').showModal();
+}
+$('a-x').onclick=()=>$('alert').close();
+$('a-i').onclick=()=>{
+  const t=items[alerting];if(!t)return;const x=s=>String(s||'').replace(/([\\;,])/g,'\\$1').replace(/\r?\n/g,'\\n');
+  const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//My to-do tracker//EN','BEGIN:VEVENT','UID:'+t.id+'@todo','DTSTAMP:'+new Date().toISOString().replace(/[-:]|\.\d+/g,''),'DTSTART:'+stamp(t,0),'DTEND:'+stamp(t,15),'SUMMARY:'+x(t.title),t.note&&'DESCRIPTION:'+x(t.note),t.repeat&&'RRULE:FREQ='+t.repeat.toUpperCase(),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+x(t.title),'TRIGGER:PT0M','END:VALARM','END:VEVENT','END:VCALENDAR',''].filter((l,i,a)=>l||i===a.length-1).join('\r\n');
+  dl('reminder.ics',ics,'text/calendar');$('a-m').textContent='Open the reminder file and choose your calendar to finish.';
+};
+
+/* taps */
+$('list').onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.tick)tick(d.tick);else if(d.open)sheet(d.open);else if(d.bell)bellFor(d.bell);
+  else if(d.hab){const h=items[d.hab],s=new Set(h.days||[]);s.has(d.on)?s.delete(d.on):s.add(d.on);save(h.id,{...h,days:[...s].sort()})}
+  else if(b.id==='starter'){const n=Date.now();START.forEach((title,i)=>{const id=nid()+i;items[id]={id,kind:'habit',title,days:[],created:n+i}});if(keep())say('Starter habits added');draw()}
+  else if(b.id==='clear'){const a=tasks().filter(t=>t.done);a.forEach(t=>save(t.id,null));say('Cleared '+a.length,'Undo',()=>a.forEach(t=>save(t.id,t)))}
+};
+$('list').addEventListener('toggle',e=>{if(e.target.id==='dn')doneOpen=e.target.open},true);
+$('week').onclick=e=>{const b=e.target.closest('[data-day]');if(b){pick=pick===b.dataset.day?'':b.dataset.day;draw()}};
+for(const v of['tasks','habits'])$('tab-'+v).onclick=()=>{view=v;draw()};
+$('q').oninput=draw;
+$('add').onsubmit=e=>{
+  e.preventDefault();const title=$('new').value.trim();if(!title){$('new').focus();return}
+  if(!ready){say('Your list is still opening. Try again in a moment.');return}
+  const id=nid(),due=pick||today(),base={id,title,created:Date.now()};$('new').value='';
+  if(view==='habits')save(id,{...base,kind:'habit',days:[]});
+  else{save(id,{...base,kind:'task',due,time:'',repeat:'',note:'',star:false,done:false,anchor:dt(due).getDate()});say('Added for '+dayName(due).replace(/^To/,'to'),'Set time',()=>sheet(id))}
+};
+$('more').onclick=()=>sheet(null,'task',$('new').value.trim());
+$('due-done').onclick=()=>dueId&&tick(dueId);
+$('due-later').onclick=()=>{if(dueId){snooze[dueId]=Date.now()+6e5;remind()}};
+setInterval(()=>{if(today()+clock()!==drawn)draw();else remind()},15000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)draw()});
+const START=['Wake up on time','Brush teeth, morning and night','Shower and groom (shave or beard trim)','Exercise or walk 30 minutes','Drink enough water','Eat a healthy meal','Read or learn for 15 minutes',"Track today's spending",'Call or spend time with family','Sleep 7 to 8 hours'];
+const reminders=()=>tasks().filter(t=>!t.done&&t.due&&t.time).map(t=>{const d=dt(t.due),[h,m]=t.time.split(':');d.setHours(+h,+m);return{tag:t.id+t.due+t.time,title:t.title,body:'Due '+dayName(t.due)+', '+tm(t.time),from:+d,until:+d+432e5}});
+
+/* settings: install, notifications, backup */
+const dl=(name,data,type)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)};
+let ask=null;const alone=matchMedia('(display-mode: standalone)').matches||navigator.standalone,ios=/iPhone|iPad/.test(navigator.userAgent);
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;$('s-in').hidden=false});
+addEventListener('appinstalled',()=>{ask=null;$('s-in').hidden=true});
+$('s-in').hidden=true;$('s-ios').hidden=!ios||!!alone;
+$('s-in').onclick=async()=>{if(ask){ask.prompt();await ask.userChoice;ask=null;$('s-in').hidden=true}};
+const canNote=()=>'Notification' in window&&'serviceWorker' in navigator;
+$('gear').onclick=()=>{$('s-no').hidden=!canNote()||Notification.permission!=='default';$('set').showModal()};
+$('s-x').onclick=()=>$('set').close();
+$('s-no').onclick=async()=>{const p=await Notification.requestPermission();$('s-m').textContent=p==='granted'?'Notifications are on.':'Notifications are off. You can allow them in your phone settings.';$('s-no').hidden=p!=='default';if(p==='granted'){background();check()}};
+$('s-ex').onclick=()=>{dl('todo-backup-'+today()+'.json',JSON.stringify(items,null,1),'application/json');$('s-m').textContent='Backup saved to your downloads.'};
+$('s-im').onclick=()=>$('s-f').click();
+$('s-f').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const x=JSON.parse(await f.text()),n={};for(const id in x)if(/^[\w-]+$/.test(id)&&['task','habit'].includes(x[id]?.kind)&&typeof (x[id].title??'')==='string')n[id]={...x[id],id};
+    if(!Object.keys(n).length)throw 0;const old=items;items={...items,...n};if(!keep()){items=old;throw 0}draw();$('s-m').textContent='Restored '+Object.keys(n).length+' items.'}
+  catch{$('s-m').textContent='That file is not a backup from this app.'}
+};
+/* the service worker makes the app work offline and shows notifications */
+async function check(){
+  if(!canNote()||!('caches' in window))return;
+  try{const c=await caches.open(KEY+'-data');await c.put('reminders.json',new Response(JSON.stringify(reminders())));
+    if(Notification.permission==='granted')(await navigator.serviceWorker.ready).active.postMessage('check')}catch{}
+}
+async function background(){try{const g=await navigator.serviceWorker.ready;if(g.periodicSync)await g.periodicSync.register('remind',{minInterval:12*36e5})}catch{}}
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').then(()=>{check();if(canNote()&&Notification.permission==='granted')background()}).catch(()=>{});
+navigator.storage?.persist?.().catch(()=>{});
+addEventListener('storage',e=>{if(e.key===KEY){items=fetchAll();draw()}});
+items=fetchAll();draw();setInterval(check,30000);
+}
+</script>
+</body>
+</html>
